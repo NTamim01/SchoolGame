@@ -21,7 +21,8 @@
     "db:migrate": "tsx database/migrate.ts",
     "db:seed": "tsx database/seed.ts",
     "test:e2e": "playwright test",
-    "test:responsive": "playwright test"
+    "test:responsive": "playwright test",
+    "start": "tsx backend/src/production.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

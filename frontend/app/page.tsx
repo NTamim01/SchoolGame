@@ -224,11 +224,11 @@ export default function Page() {
               run("login", Object.fromEntries(new FormData(e.currentTarget)));
             }}
           >
-            <small>LEARNVERSE • LOCAL DEMO</small>
+            <small>LEARNVERSE</small>
             <h2>{t("Welcome back", "স্বাগতম")}</h2>
             <label>
               {t("Username", "ব্যবহারকারী")}
-              <input name="handle" required placeholder="student.sun" />
+              <input name="handle" required autoComplete="username" />
             </label>
             <label>
               {t("Password", "পাসওয়ার্ড")}
@@ -285,8 +285,8 @@ export default function Page() {
             <section id="how">
               <h2>{t("How it works", "কীভাবে কাজ করে")}</h2>
               {t(
-                "Choose a class and world. Sign in with a demo account. Arrange the tiles in order and check your answer. Earn one star for each new solution.",
-                "শ্রেণি ও জগৎ বেছে নাও। ডেমো অ্যাকাউন্টে প্রবেশ করো। টাইলগুলো সাজাও। প্রতিটি নতুন সমাধানে একটি তারা পাবে।",
+                "Choose a class and world. Sign in with your account. Arrange the tiles in order and check your answer. Earn one star for each new solution.",
+                "শ্রেণি ও জগৎ বেছে নাও। নিজের অ্যাকাউন্টে প্রবেশ করো। টাইলগুলো সাজাও। প্রতিটি নতুন সমাধানে একটি তারা পাবে।",
               )}
             </section>
           </>
