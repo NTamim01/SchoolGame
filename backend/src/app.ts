@@ -3,7 +3,7 @@ import express from "express";
 import cookies from "cookie-parser";
 import { rateLimit } from "express-rate-limit";
 import { randomBytes, createHash } from "node:crypto";
-import { compare } from "bcryptjs";
+import { compare, hash } from "bcryptjs";
 import { z } from "zod";
 import type { connect } from "../../database/db";
 import { missions } from "../../learning-content/draft";
@@ -33,15 +33,22 @@ export function app({ query: q }: Awaited<ReturnType<typeof connect>>) {
     rateLimit({ limit: 20, windowMs: 60000 }),
     async (req, res) => {
       const { handle, password } = z
-        .object({ handle: z.string().max(50), password: z.string().max(72) })
+        .object({
+          handle: z.string().max(50),
+          password: z
+            .string()
+            .max(72)
+            .refine((v) => Buffer.byteLength(v) <= 72),
+        })
         .parse(req.body);
       const [u] = await q("select hash from member where handle=$1", [handle]);
       if (!u || !(await compare(password, u.hash))) return res.sendStatus(401);
       const token = randomBytes(32).toString("hex");
-      await q("insert into ticket values($1,$2,now()+interval '30 minutes')", [
-        digest(token),
-        handle,
-      ]);
+      const issued = await q(
+        "insert into ticket select $1,handle,now()+interval '30 minutes' from member where handle=$2 and hash=$3 for share returning handle",
+        [digest(token), handle, u.hash],
+      );
+      if (!issued.length) return res.sendStatus(401);
       res
         .cookie("lv", token, {
           httpOnly: true,
@@ -66,6 +73,49 @@ export function app({ query: q }: Awaited<ReturnType<typeof connect>>) {
     await q("delete from ticket where token=$1", [res.locals.token]);
     res.clearCookie("lv").json({ ok: true });
   });
+  r.post(
+    "/account/password",
+    rateLimit({
+      limit: 8,
+      windowMs: 60000,
+      keyGenerator: (_req, res) => res.locals.u.handle,
+    }),
+    async (req, res) => {
+      const { handle } = res.locals.u;
+      const { current, password, confirm } = z
+        .object({
+          current: z
+            .string()
+            .max(72)
+            .refine((v) => Buffer.byteLength(v) <= 72),
+          password: z
+            .string()
+            .max(72)
+            .refine(
+              (v) =>
+                [...v].length >= 15 &&
+                Buffer.byteLength(v) <= 72 &&
+                v.trim().length > 0,
+            ),
+          confirm: z.string().max(72),
+        })
+        .strict()
+        .parse(req.body);
+      if (password !== confirm || current === password)
+        return res.sendStatus(400);
+      const [account] = await q("select hash from member where handle=$1", [
+        handle,
+      ]);
+      if (!account || !(await compare(current, account.hash)))
+        return res.sendStatus(403);
+      const changed = await q(
+        "with changed as (update member set hash=$1 where handle=$2 and hash=$3 and exists(select 1 from ticket where token=$4 and handle=$2 and expiry>now()) returning handle) delete from ticket where handle in (select handle from changed) returning handle",
+        [await hash(password, 12), handle, account.hash, res.locals.token],
+      );
+      if (!changed.length) return res.sendStatus(401);
+      res.clearCookie("lv").json({ ok: true });
+    },
+  );
   schools(r, q);
   r.get("/dashboard", async (_, res) => {
     const { u } = res.locals,

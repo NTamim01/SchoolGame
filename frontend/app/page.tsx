@@ -17,6 +17,7 @@ import {
   Volume2,
 } from "lucide-react";
 import Schools from "./Schools";
+import Password from "./Password";
 import Island from "./Island";
 import { worlds, bn, bands } from "../../shared/worlds";
 type Dashboard = {
@@ -205,6 +206,19 @@ export default function Page() {
             <a href="#how">{t("How it works", "কীভাবে কাজ করে")}</a>
           </nav>
         )}
+        {data && (
+          <Password
+            t={t}
+            handle={data.handle}
+            finish={(message) => {
+              set(undefined);
+              open(-1);
+              show(true);
+              fail("");
+              say(message);
+            }}
+          />
+        )}
         <button className="soft" onClick={() => toggle(!bangla)}>
           {t("বাংলা", "English")}
         </button>
@@ -225,6 +239,7 @@ export default function Page() {
             }}
           >
             <small>LEARNVERSE</small>
+            {msg && <div role="status">{msg}</div>}
             <h2>{t("Welcome back", "স্বাগতম")}</h2>
             <label>
               {t("Username", "ব্যবহারকারী")}

@@ -320,3 +320,31 @@ p {
   color: #116647;
   min-height: 24px;
 }
+.security {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  border-radius: 22px;
+  width: min(440px, 94vw);
+}
+.security::backdrop {
+  background: #15103699;
+}
+.security form,
+.security h2 {
+  margin: 0;
+}
+.security .row {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+.security input {
+  min-width: 0;
+}
+.security button.soft {
+  padding: 12px;
+}
+.security h2 {
+  font-size: clamp(22px, 5vw, 30px);
+}

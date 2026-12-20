@@ -9,3 +9,4 @@
 - database/001.sql — schema. database/db.ts — connections. database/seed.ts — demo roles.
 - frontend/next.config.mjs — API proxy. playwright.config.ts and tests/browser.spec.ts — Edge. tests/api.ts — integration tests.
 - Registration, password recovery/change, avatar editing, pricing, adaptive learning and production deployment have no implementations yet.School switching and controls live in frontend/app/Schools.tsx and backend/src/schools.ts. database/001.sql defines admin_event. tests/admin.spec.ts covers switching with playwright.local.cjs against the running demo.
+Password settings for signed-in users live in frontend/app/Password.tsx and backend/src/app.ts (POST /api/v1/account/password). See tests/password.spec.ts and tests/api.ts.

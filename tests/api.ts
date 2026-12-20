@@ -110,4 +110,37 @@ test("roles, isolation and unique stars", async (t) => {
     (await platform.post(sun).send({ action: "view" })).body.history.length,
     1,
   );
+  const second = await login("platform.sun");
+  const endpoint = base + "account/password";
+  const payload = {
+    current: "Explore!2026",
+    password: "test only long phrase",
+    confirm: "test only long phrase",
+  };
+  await platform
+    .post(endpoint)
+    .send({ ...payload, current: "wrong" })
+    .expect(403);
+  await platform
+    .post(endpoint)
+    .send({ ...payload, confirm: "different" })
+    .expect(400);
+  await platform
+    .post(endpoint)
+    .send({ ...payload, handle: "admin.green" })
+    .expect(400);
+  await platform
+    .post(endpoint)
+    .send({ ...payload, password: "অ".repeat(25), confirm: "অ".repeat(25) })
+    .expect(400);
+  await platform.post(endpoint).send(payload).expect(200);
+  for (const session of [platform, second])
+    await session.get(base + "dashboard").expect(401);
+  await admin.get(base + "dashboard").expect(200);
+  for (const password of [payload.current, payload.password])
+    await request(api)
+      .post(base + "login")
+      .set("x-learnverse", "1")
+      .send({ handle: "platform.sun", password })
+      .expect(password === payload.current ? 401 : 200);
 });
