@@ -1,0 +1,180 @@
+import { schools } from "./schools";
+import express from "express";
+import cookies from "cookie-parser";
+import { rateLimit } from "express-rate-limit";
+import { randomBytes, createHash } from "node:crypto";
+import { compare } from "bcryptjs";
+import { z } from "zod";
+import type { connect } from "../../database/db";
+import { missions } from "../../learning-content/draft";
+import { matches, shuffle } from "../../game-engine/score";
+const digest = (s: string) => createHash("sha256").update(s).digest("hex");
+export function app({ query: q }: Awaited<ReturnType<typeof connect>>) {
+  const server = express(),
+    r = express.Router();
+  server.use("/api/v1", r);
+  r.use(
+    express.json({ limit: "8kb" }),
+    cookies(),
+    rateLimit({ limit: 300, windowMs: 60000 }),
+    (req, res, next) => {
+      res.set("Cache-Control", "no-store");
+      if (req.method === "POST" && req.get("x-learnverse") !== "1")
+        return res.sendStatus(403);
+      next();
+    },
+  );
+  r.get("/health", async (_, res) => {
+    await q("select 1");
+    res.json({ ok: true });
+  });
+  r.post(
+    "/login",
+    rateLimit({ limit: 20, windowMs: 60000 }),
+    async (req, res) => {
+      const { handle, password } = z
+        .object({ handle: z.string().max(50), password: z.string().max(72) })
+        .parse(req.body);
+      const [u] = await q("select hash from member where handle=$1", [handle]);
+      if (!u || !(await compare(password, u.hash))) return res.sendStatus(401);
+      const token = randomBytes(32).toString("hex");
+      await q("insert into ticket values($1,$2,now()+interval '30 minutes')", [
+        digest(token),
+        handle,
+      ]);
+      res
+        .cookie("lv", token, {
+          httpOnly: true,
+          sameSite: "strict",
+          secure: process.env.NODE_ENV === "production",
+          maxAge: 1800000,
+        })
+        .json({ ok: true });
+    },
+  );
+  r.use(async (req, res, next) => {
+    const token = digest(String(req.cookies.lv));
+    const [u] = await q(
+      "select handle,school,role,child,grade from member join ticket using(handle) where token=$1 and expiry>now()",
+      [token],
+    );
+    if (!u) return res.sendStatus(401);
+    res.locals = { u, token };
+    next();
+  });
+  r.post("/logout", async (_, res) => {
+    await q("delete from ticket where token=$1", [res.locals.token]);
+    res.clearCookie("lv").json({ ok: true });
+  });
+  schools(r, q);
+  r.get("/dashboard", async (_, res) => {
+    const { u } = res.locals,
+      { role, school, child, handle } = u;
+    const records =
+      role === "platform"
+        ? await q(
+            "select school.id,name,count(handle)::int as members from school left join member on school.id=member.school group by school.id",
+          )
+        : ["teacher", "admin", "student", "parent"].includes(role)
+          ? await q(
+              "select m.handle,m.grade,coalesce(array_agg(w.mission) filter(where w.mission is not null),'{}') as wins from member m left join win w using(handle) where school=$1 and role='student' and ($2::text is null or m.handle=$2) group by m.handle",
+              [
+                school,
+                role === "parent"
+                  ? (child ?? "")
+                  : role === "student"
+                    ? handle
+                    : null,
+              ],
+            )
+          : [];
+    const drafts = ["creator", "reviewer"].includes(role)
+      ? await q("select * from draft where school=$1 order by id desc", [
+          school,
+        ])
+      : [];
+    const tasks = ["teacher", "student", "admin"].includes(role)
+      ? (
+          await q("select mission from assignment where school=$1", [school])
+        ).map((t) => t.mission)
+      : [];
+    res.json({
+      ...u,
+      records,
+      drafts,
+      tasks,
+      missions: missions.map(({ id, title, hint, items }) => ({
+        id,
+        title,
+        hint,
+        items: shuffle(items),
+      })),
+    });
+  });
+  r.post("/assign", async (req, res) => {
+    const { role, school, handle } = res.locals.u;
+    if (role !== "teacher") return res.sendStatus(403);
+    await q("insert into assignment values($1,$2,$3) on conflict do nothing", [
+      school,
+      z
+        .number()
+        .int()
+        .min(0)
+        .max(missions.length - 1)
+        .parse(req.body.id),
+      handle,
+    ]);
+    res.json({ ok: true });
+  });
+  r.post("/content", async (req, res) => {
+    const { role, school, handle } = res.locals.u;
+    if (role === "creator")
+      await q("insert into draft(school,author,body) values($1,$2,$3)", [
+        school,
+        handle,
+        z.string().trim().min(3).max(500).parse(req.body.body),
+      ]);
+    else if (role === "reviewer") {
+      const rows = await q(
+        "update draft set status=$1 where school=$2 and id=$3 and status='draft' returning id",
+        [
+          z.enum(["approved", "revise"]).parse(req.body.status),
+          school,
+          z.number().int().parse(req.body.id),
+        ],
+      );
+      if (!rows.length) return res.sendStatus(404);
+    } else return res.sendStatus(403);
+    res.json({ ok: true });
+  });
+  r.post("/play", async (req, res) => {
+    const { role, handle } = res.locals.u;
+    if (role !== "student") return res.sendStatus(403);
+    const { id, answer } = z
+      .object({
+        id: z
+          .number()
+          .int()
+          .min(0)
+          .max(missions.length - 1),
+        answer: z.array(z.string()).max(10),
+      })
+      .parse(req.body);
+    const correct = matches(missions[id].items, answer);
+    const stars = correct
+      ? (
+          await q(
+            "insert into win(handle,mission) values($1,$2) on conflict do nothing returning mission",
+            [handle, id],
+          )
+        ).length
+      : 0;
+    res.json({ correct, stars });
+  });
+  server.use(((err, req, res, next) => {
+    res.sendStatus(
+      err instanceof z.ZodError || err instanceof SyntaxError ? 400 : 500,
+    );
+  }) as express.ErrorRequestHandler);
+  return server;
+}

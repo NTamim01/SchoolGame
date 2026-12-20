@@ -1,0 +1,11 @@
+# File location guide
+
+- frontend/app/page.tsx — brand, navigation, home copy, login, map, dashboard branches, game controls, speech, translation pairs and footer.
+- frontend/app/layout.tsx — metadata and bundled font. frontend/app/style.css — colors, motion, touch and viewport rules.
+- frontend/app/Island.tsx — original floating castle. Logo and world icons come from lucide-react.
+- shared/worlds.ts — English and Bangla names for Math Kingdom, Science Island, English City, Bangla Village, History Land, Geography World, Coding Planet, Nature Forest, Space Galaxy and Life Skills Town.
+- learning-content/draft.ts — same order, four consecutive entries per world for bands 1–2, 3–5, 6–8 and 9–10. Titles, ordered solutions and hints.
+- game-engine/score.ts — matching and shuffle. backend/src/app.ts — REST, session checks, permissions, first-win reward, assignments, proposal reviews. backend/src/server.ts — listener.
+- database/001.sql — schema. database/db.ts — connections. database/seed.ts — demo roles.
+- frontend/next.config.mjs — API proxy. playwright.config.ts and tests/browser.spec.ts — Edge. tests/api.ts — integration tests.
+- Registration, password recovery/change, avatar editing, pricing, adaptive learning and production deployment have no implementations yet.School switching and controls live in frontend/app/Schools.tsx and backend/src/schools.ts. database/001.sql defines admin_event. tests/admin.spec.ts covers switching with playwright.local.cjs against the running demo.

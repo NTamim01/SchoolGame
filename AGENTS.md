@@ -1,0 +1,1 @@
+Keep the local demo isolated. Preserve published mission IDs. Update FILE_LOCATION_GUIDE.md and DEVELOPMENT_STATUS.md with changes. Run the checks in README.md.

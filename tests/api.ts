@@ -1,0 +1,113 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import request from "supertest";
+import { connect } from "../database/db";
+import { seed } from "../database/seed";
+import { app } from "../backend/src/app";
+import { missions } from "../learning-content/draft";
+import { shuffle, matches } from "../game-engine/score";
+test("all sequences playable", () => {
+  for (const m of missions) {
+    assert.equal(new Set(m.items).size, m.items.length);
+    assert(!matches(m.items, shuffle(m.items)));
+  }
+});
+test("roles, isolation and unique stars", async (t) => {
+  const db = await connect(true);
+  t.after(() => db.close());
+  await db.migrate();
+  await seed(db);
+  const api = app(db),
+    base = "/api/v1/";
+  async function login(handle: string) {
+    const a = request.agent(api).set("x-learnverse", "1");
+    await a
+      .post(base + "login")
+      .send({ handle, password: "Explore!2026" })
+      .expect(200);
+    return a;
+  }
+  await request(api)
+    .get(base + "dashboard")
+    .expect(401);
+  const s = await login("student.sun"),
+    teacher = await login("teacher.green");
+  await s
+    .post(base + "assign")
+    .send({ id: 0 })
+    .expect(403);
+  await teacher
+    .post(base + "assign")
+    .send({ id: 0 })
+    .expect(200);
+  assert.deepEqual((await s.get(base + "dashboard")).body.tasks, []);
+  assert.equal(
+    (await teacher.get(base + "dashboard")).body.records[0].handle,
+    "student.green",
+  );
+  for (const stars of [0, 1, 0]) {
+    const answer =
+      stars === 0 &&
+      !(await s.get(base + "dashboard")).body.records[0].wins.length
+        ? []
+        : missions[0].items;
+    assert.equal(
+      (await s.post(base + "play").send({ id: 0, answer })).body.stars,
+      stars,
+    );
+  }
+  const p = await login("parent.sun");
+  assert.deepEqual((await p.get(base + "dashboard")).body.records[0].wins, [0]);
+  await p
+    .post(base + "play")
+    .send({})
+    .expect(403);
+  await s.post(base + "logout").expect(200);
+  await s.get(base + "dashboard").expect(401);
+  const platform = await login("platform.sun"),
+    admin = await login("admin.green");
+  const green = base + "schools/green/manage",
+    sun = base + "schools/sun/manage";
+  await admin.post(sun).send({ action: "view" }).expect(403);
+  await (
+    await login("student.sun")
+  )
+    .post(sun)
+    .send({ action: "view" })
+    .expect(403);
+  await platform
+    .post(green)
+    .send({ action: "grade", student: "student.sun", grade: 8 })
+    .expect(409);
+  await platform
+    .post(green)
+    .send({ action: "grade", student: "student.green", grade: 8 })
+    .expect(200);
+  await platform
+    .post(green)
+    .send({ action: "rename", name: "Green Test" })
+    .expect(200);
+  await platform.post(green).send({ action: "assign", mission: 3 }).expect(200);
+  const state = (await admin.post(green).send({ action: "view" }).expect(200))
+    .body;
+  assert.equal(state.name, "Green Test");
+  assert.equal(
+    state.people.find((p: { role: string }) => p.role === "student").grade,
+    8,
+  );
+  assert.deepEqual(state.tasks, [0, 3]);
+  assert.equal(
+    state.history.filter((e: { actor: string }) => e.actor === "platform.sun")
+      .length,
+    3,
+  );
+  await admin.post(green).send({ action: "remove", mission: 3 }).expect(200);
+  assert.deepEqual(
+    (await platform.post(green).send({ action: "view" })).body.tasks,
+    [0],
+  );
+  assert.equal(
+    (await platform.post(sun).send({ action: "view" })).body.history.length,
+    1,
+  );
+});

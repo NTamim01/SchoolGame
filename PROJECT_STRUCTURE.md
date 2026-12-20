@@ -1,0 +1,1 @@
+See FILE_LOCATION_GUIDE.md for the workspace map and docs/ARCHITECTURE.md for data flow. SPEC.md describes the eventual target.

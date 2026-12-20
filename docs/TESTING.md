@@ -1,0 +1,1 @@
+Windows, Node 26.15, npm 11.21, local PGlite, headless Edge via Playwright. Run checks in README order. Width checks assert document scroll width on three screens, not individual element collisions. The interaction runs at desktop width. No physical devices, load testing, external PostgreSQL or independent security review.

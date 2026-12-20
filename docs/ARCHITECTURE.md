@@ -1,0 +1,7 @@
+# Runtime and data boundaries
+
+Next serves the client and proxies /api/v1 to Express on loopback port 4080. GET health checks SQL. POST login takes handle and password and sets a 30 minute HttpOnly SameSite Strict cookie. Only a token digest is stored. POST logout revokes it. All POSTs require JSON and X-LearnVerse set to 1. GET dashboard derives role and school from the session. Teachers assign a mission to their school with POST assign {id}. Students POST play {id,answer} with ordered strings. A composite primary key makes simultaneous first wins unique. Parents see a linked student within their school. Platform sees institution counts. POST content takes body from creators and id and status (approved or revise) from reviewers. Approval records a decision only.
+
+Do not reorder existing draft rows. Numeric positions are persistent mission IDs. Introduce immutable versions before publishing edits. Never trust client scores. Current learners can retry indefinitely. This is practice, unsuitable for examination.
+
+Before any pilot isolate classes inside schools, constrain guardian relationships in SQL, add consent and account lifecycle, audit trails, token rotation, expiry cleanup, CSP and operational monitoring. Verify backup restoration against a disposable standalone PostgreSQL instance. Do not copy a running PGlite directory.
