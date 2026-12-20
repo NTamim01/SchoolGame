@@ -18,3 +18,6 @@ Sign in as platform.sun and select Manage School. All schools returns to the lis
 
 ## Railway preview
 Deploy main from the repository root with the Dockerfile. Attach a dedicated empty PostgreSQL database via DATABASE_URL. Set BOOTSTRAP_PASSWORD to a unique random 32-character Railway secret on first launch for platform.owner, then remove the variable after successful login. No users are provisioned without this variable. Never use demo credentials or seed production. The app and API share PORT and /api/v1/health checks SQL. Enable HTTPS via a Railway domain. This preview does not yet include school or student provisioning. Use fictional data only.
+
+## Render preview
+[Deploy on Render](https://render.com/deploy?repo=https://github.com/NTamim01/SchoolGame) using render.yaml. Verify both plans show Free before applying. Use fictional data only. Free Postgres expires after 30 days. The web service can sleep after 15 idle minutes. Sign in as platform.owner with BOOTSTRAP_PASSWORD from the private Render service environment. Save it privately and remove the bootstrap variable after the first login. Local demo accounts are not seeded. Deploy updates manually.
