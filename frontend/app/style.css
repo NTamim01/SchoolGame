@@ -357,3 +357,47 @@ p {
 .card {
   overflow-wrap: anywhere;
 }
+
+.round {
+  margin-top: 14px;
+}
+.round button {
+  border-radius: 30px;
+  min-height: 44px;
+}
+.questionInfo {
+  margin: 26px 0 10px;
+  color: #5341a1;
+  font-weight: 750;
+}
+.panel h2 {
+  font-size: clamp(23px, 3vw, 32px);
+  line-height: 1.45;
+  letter-spacing: normal;
+}
+.choices,
+.entry {
+  display: grid;
+  gap: 12px;
+  margin: 22px 0;
+}
+.choices button {
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 17px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.choices b {
+  border: 1px solid currentColor;
+  border-radius: 9px;
+  padding: 4px 9px;
+}
+.entry input {
+  font-size: 20px;
+}
+.panel [role="status"]:not(:empty) {
+  background: #f2f7ff;
+  border-left: 4px solid #6045c7;
+  padding: 14px;
+}

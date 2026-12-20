@@ -3,7 +3,13 @@ import { School, ArrowLeft, Users, GraduationCap, History } from "lucide-react";
 type State = {
   id: string;
   name: string;
-  people: { role: string; handle: string; grade: number; wins: number[] }[];
+  people: {
+    role: string;
+    handle: string;
+    grade: number;
+    legacy: number;
+    wins: number[];
+  }[];
   tasks: number[];
   history: {
     id: string;
@@ -167,7 +173,8 @@ export default function Schools({ data, t, refresh }: Props) {
                   >
                     <strong>{p.handle}</strong>
                     <span>
-                      ★ {p.wins.length}/{data.missions.length}
+                      ★ {p.wins.length}/{data.missions.length}{" "}
+                      {p.legacy > 0 && " · Previous stars " + p.legacy}
                     </span>
                     <label>
                       {t("Class", "শ্রেণি")}{" "}

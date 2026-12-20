@@ -21,16 +21,33 @@ test("student journey", async ({ page }) => {
   await page.getByText("গণিত", { exact: true }).click();
   await page.getByText("Check", { exact: true }).waitFor();
   await widths();
-  for (const name of ["১/৪", "১/২", "৩/৪", "১", "Check"])
-    await page.getByRole("button", { name, exact: true }).click();
+  await page.locator(".entry input").fill("৩৯");
+  await page.getByText("Check", { exact: true }).click();
+  await expect(page.getByText(/Try again/)).toBeVisible();
+  await page.locator(".entry input").fill("৪০");
+  await page.getByText("Check", { exact: true }).click();
   await expect(page.getByText("পরের বিষয়", { exact: false })).toBeVisible();
+  await page.getByText("একই বিষয়ের অন্য প্রশ্ন").click();
+  await page.locator(".entry input").fill("6");
+  await page.getByText("Check", { exact: true }).click();
+  await page.getByText("পরের বিষয়", { exact: false }).click();
+  await page
+    .locator(".choices button")
+    .filter({ hasText: "রোদ ও বাতাসে" })
+    .click();
+  await widths();
+  await page.getByText("Check", { exact: true }).click();
+  await page.getByText("পরের বিষয়", { exact: false }).click();
+  await page.locator(".entry input").fill("An");
+  await page.getByText("Check", { exact: true }).click();
+  await expect(page.getByText(/vowel sound/)).toBeVisible();
   await page.reload();
   await page.getByText("Global games", { exact: false }).click();
   await page.getByText("Math Kingdom").click();
   await page.getByText("Check", { exact: true }).waitFor();
   await widths();
-  for (const name of ["1/4", "1/2", "3/4", "1", "Check"])
-    await page.getByRole("button", { name, exact: true }).click();
+  await page.locator(".entry input").fill("18");
+  await page.getByText("Check", { exact: true }).click();
   await expect(page.getByText("Next world", { exact: false })).toBeVisible();
   await page.reload();
   await expect(

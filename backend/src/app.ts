@@ -127,7 +127,7 @@ export function app({ query: q }: Awaited<ReturnType<typeof connect>>) {
           )
         : ["teacher", "admin", "student", "parent"].includes(role)
           ? await q(
-              "select m.handle,m.grade,coalesce(array_agg(w.mission) filter(where w.mission is not null),'{}') as wins from member m left join win w using(handle) where school=$1 and role='student' and ($2::text is null or m.handle=$2) group by m.handle",
+              "select m.handle,m.grade,coalesce(array_agg(w.mission-1000) filter(where w.mission >= 1000),'{}') as wins,count(w.mission) filter(where w.mission < 1000)::int as legacy from member m left join win w using(handle) where school=$1 and role='student' and ($2::text is null or m.handle=$2) group by m.handle",
               [
                 school,
                 role === "parent"
@@ -153,10 +153,11 @@ export function app({ query: q }: Awaited<ReturnType<typeof connect>>) {
       records,
       drafts,
       tasks,
-      missions: missions.map(({ id, title, hint, items }) => ({
+      missions: missions.map(({ id, title, hint, kind, items }) => ({
         id,
         title,
         hint,
+        kind,
         items: shuffle(items),
       })),
     });
@@ -207,19 +208,23 @@ export function app({ query: q }: Awaited<ReturnType<typeof connect>>) {
           .int()
           .min(0)
           .max(missions.length - 1),
-        answer: z.array(z.string()).max(10),
+        answer: z.array(z.string().max(180)).max(1),
       })
       .parse(req.body);
-    const correct = matches(missions[id].items, answer);
+    const correct = matches(missions[id].solution, answer);
     const stars = correct
       ? (
           await q(
-            "insert into win(handle,mission) values($1,$2) on conflict do nothing returning mission",
+            "insert into win(handle,mission) values($1,$2::int+1000) on conflict do nothing returning mission",
             [handle, id],
           )
         ).length
       : 0;
-    res.json({ correct, stars });
+    res.json({
+      correct,
+      stars,
+      explanation: correct ? missions[id].explanation : undefined,
+    });
   });
   server.use(((err, req, res, next) => {
     res.sendStatus(

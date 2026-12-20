@@ -6,12 +6,14 @@ import { seed } from "../database/seed";
 import { app } from "../backend/src/app";
 import { missions } from "../learning-content/draft";
 import { shuffle, matches } from "../game-engine/score";
-test("all sequences playable", () => {
-  assert.equal(missions.length, 80);
+test("subject bank and answer validation", () => {
+  assert.equal(missions.length, 120);
   for (const m of missions) {
-    assert.ok(m.hint && m.title && m.items.length >= 3);
+    assert.ok(m.hint && m.title && m.solution && m.explanation);
     assert.equal(new Set(m.items).size, m.items.length);
-    assert(!matches(m.items, shuffle(m.items)));
+    assert(matches(m.solution, [m.solution]));
+    assert(!matches(m.solution, []));
+    if (m.kind === "choice") assert(shuffle(m.items).includes(m.solution));
   }
 });
 test("roles, isolation and unique stars", async (t) => {
@@ -52,13 +54,18 @@ test("roles, isolation and unique stars", async (t) => {
       stars === 0 &&
       !(await s.get(base + "dashboard")).body.records[0].wins.length
         ? []
-        : missions[0].items;
+        : [missions[0].solution];
     assert.equal(
       (await s.post(base + "play").send({ id: 0, answer })).body.stars,
       stars,
     );
   }
+  assert(matches("40", ["৪০"]));
+  assert(matches("goes", [" Goes "]));
+  assert(!matches("40", ["৪১"]));
+  await db.query("insert into win(handle,mission) values('student.sun',41)");
   const p = await login("parent.sun");
+  assert.equal((await p.get(base + "dashboard")).body.records[0].legacy, 1);
   assert.deepEqual((await p.get(base + "dashboard")).body.records[0].wins, [0]);
   await p
     .post(base + "play")

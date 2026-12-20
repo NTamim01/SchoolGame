@@ -63,7 +63,7 @@ export function schools(
     }
     const [profile] = await q("select name from school where id=$1", [id]);
     const people = await q(
-      "select m.handle,m.role,m.grade,coalesce(array_agg(w.mission order by w.mission) filter(where w.mission is not null),'{}') as wins from member m left join win w using(handle) where school=$1 and role in ('student','teacher','parent') group by m.handle order by role desc,m.handle",
+      "select m.handle,m.role,m.grade,coalesce(array_agg(w.mission-1000 order by w.mission) filter(where w.mission >= 1000),'{}') as wins,count(w.mission) filter(where w.mission < 1000)::int as legacy from member m left join win w using(handle) where school=$1 and role in ('student','teacher','parent') group by m.handle order by role desc,m.handle",
       [id],
     );
     const tasks = (
