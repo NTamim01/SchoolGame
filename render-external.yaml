@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: learnverse-schoolgame
+    runtime: docker
+    region: singapore
+    branch: main
+    plan: free
+    autoDeployTrigger: "off"
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: BOOTSTRAP_PASSWORD
+        generateValue: true
