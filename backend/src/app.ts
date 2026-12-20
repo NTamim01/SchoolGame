@@ -247,9 +247,10 @@ export function app({ query: q }: Awaited<ReturnType<typeof connect>>) {
         ? missions[id]
         : question(id, step, bn ?? false);
     const correct = matches(item.solution, answer);
-    const slot = id >= 40 && step === 1 ? (id >= 80 ? id - 40 : id + 40) : id;
+    const slot =
+      id >= 40 && id < 120 && step === 1 ? (id >= 80 ? id - 40 : id + 40) : id;
     const stars =
-      correct && (step === 0 || (step === 1 && id >= 40))
+      correct && (step === 0 || (step === 1 && id >= 40 && id < 120))
         ? (
             await q(
               "insert into win(handle,mission) values($1,$2::int+1000) on conflict do nothing returning mission",

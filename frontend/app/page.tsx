@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Orbit, ArrowRight, Eye, EyeOff, Star, Volume2 } from "lucide-react";
+import { Mark, LoginArt, Credit } from "./Brand";
+import { ArrowRight, Eye, EyeOff, Star, Volume2 } from "lucide-react";
 import SubjectArt from "./SubjectArt";
 import Schools from "./Schools";
 import Password from "./Password";
@@ -47,7 +48,8 @@ export default function Page() {
     [extra, replace] = useState<Pair>(),
     [login, show] = useState(false),
     [id, select] = useState(-1),
-    [local, setLocal] = useState(true),
+    [track, setTrack] = useState("bd"),
+    [ukGrade, pickGrade] = useState(1),
     [round, setRound] = useState(0),
     [solved, solve] = useState(false),
     [band, choose] = useState(1),
@@ -57,17 +59,24 @@ export default function Page() {
     [busy, wait] = useState(false),
     [paused, pause] = useState(false);
   const t = (a: string, b: string) => (bangla ? b : a),
+    local = track === "bd",
+    uk = track === "uk",
+    topic = id >= 120 ? (id - 120) % 5 : Math.floor((id % 40) / 4),
     lang = bangla ? "bn" : "en",
     data = raw
       ? { ...raw, missions: raw.missions.map((m) => m[lang]) }
       : undefined,
-    names = local
+    names = uk
       ? bangla
-        ? subjects
-        : englishSubjects
-      : bangla
-        ? bn
-        : worlds,
+        ? ["গণিত", "বিজ্ঞান", "ইংরেজি", "কম্পিউটিং", "ভূগোল"]
+        : ["Mathematics", "Science", "English", "Computing", "Geography"]
+      : local
+        ? bangla
+          ? subjects
+          : englishSubjects
+        : bangla
+          ? bn
+          : worlds,
     game = extra?.[lang] ?? data?.missions[id],
     wins = data?.records[0]?.wins || [];
   function open(i: number) {
@@ -76,7 +85,10 @@ export default function Page() {
     replace(undefined);
     reveal(false);
     solve(false);
-    if (i >= 40) setRound(i >= 80 ? 1 : 0);
+    if (i >= 120) {
+      setTrack("uk");
+      pickGrade(1 + Math.floor((i - 120) / 5));
+    } else if (i >= 40) setRound(i >= 80 ? 1 : 0);
     pick([]);
     say("");
     pause(false);
@@ -143,7 +155,10 @@ export default function Page() {
       }
       if (path === "dashboard") {
         set(result);
-        if (result.grade) choose(gradeBand(result.grade));
+        if (result.grade) {
+          choose(gradeBand(result.grade));
+          pickGrade(result.grade);
+        }
       } else {
         const res = await fetch("/api/v1/dashboard");
         if (!res.ok) throw Error();
@@ -153,7 +168,7 @@ export default function Page() {
         reveal(false);
         if (path === "login" && fresh.grade && id < 0) {
           choose(gradeBand(fresh.grade));
-          setLocal(true);
+          pickGrade(fresh.grade);
         }
         show(false);
       }
@@ -175,21 +190,25 @@ export default function Page() {
     <section id="worlds">
       <small>{t("THE WORLD MAP", "বিশ্ব মানচিত্র")}</small>
       <h2>
-        {local
-          ? t("Bangladesh classroom", "বাংলাদেশের পাঠশালা")
-          : t("Explore learning worlds", "শেখার জগৎ ঘুরে দেখো")}
+        {uk
+          ? t("British Curriculum", "ব্রিটিশ কারিকুলাম")
+          : local
+            ? t("Bangladesh classroom", "বাংলাদেশের পাঠশালা")
+            : t("Explore learning worlds", "শেখার জগৎ ঘুরে দেখো")}
       </h2>
       <div className="row tracks">
-        {[true, false].map((v) => (
+        {["bd", "global", "uk"].map((v) => (
           <button
             key={String(v)}
-            aria-pressed={local === v}
-            className={local === v ? "" : "soft"}
-            onClick={() => setLocal(v)}
+            aria-pressed={track === v}
+            className={track === v ? "" : "soft"}
+            onClick={() => setTrack(v)}
           >
-            {v
-              ? t("🇧🇩 Bangladesh", "🇧🇩 বাংলাদেশ")
-              : "🌍 " + t("Global games", "বিশ্বের গেম")}
+            {v === "uk"
+              ? t("🇬🇧 British Curriculum", "🇬🇧 ব্রিটিশ কারিকুলাম")
+              : v === "bd"
+                ? t("🇧🇩 Bangladesh", "🇧🇩 বাংলাদেশ")
+                : "🌍 " + t("Global games", "বিশ্বের গেম")}
           </button>
         ))}
       </div>
@@ -199,23 +218,69 @@ export default function Page() {
           {data?.role === "student" && (
             <>
               {t("Level stars", "এই স্তরে অর্জন")} ★{" "}
-              {wins.filter((x) => x >= 40 && x % 4 === band).length}/20
+              {wins.filter((x) => x >= 40 && x < 120 && x % 4 === band).length}
+              /20
             </>
           )}
         </p>
       )}
-      <div className="row">
-        {bands.map((b, i) => (
-          <button
-            className={band === i ? "" : "soft"}
-            key={b}
-            onClick={() => choose(i)}
-          >
-            {t("Class ", "শ্রেণি ")}
-            {b}
-          </button>
-        ))}
-      </div>
+      {uk ? (
+        <div className="ukPicker">
+          <div className="row">
+            <label>
+              {t("Class", "শ্রেণি")}{" "}
+              <select
+                value={ukGrade}
+                onChange={(e) => pickGrade(Number(e.target.value))}
+              >
+                {Array.from({ length: 10 }, (_, i) => (
+                  <option key={i} value={i + 1}>
+                    {(i + 1).toLocaleString(lang)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <strong>
+              {ukGrade <= 6
+                ? t("Primary", "প্রাথমিক")
+                : ukGrade <= 8
+                  ? t("Lower secondary", "নিম্ন মাধ্যমিক")
+                  : t("IGCSE preparation", "আইজিসিএসই প্রস্তুতি")}
+            </strong>
+            {data?.role === "student" && (
+              <span>
+                ★{" "}
+                {
+                  wins.filter(
+                    (v) =>
+                      v >= 120 && 1 + Math.floor((v - 120) / 5) === ukGrade,
+                  ).length
+                }
+                /5
+              </span>
+            )}
+          </div>
+          <p>
+            {t(
+              "Original practice questions by class. This sample covers selected topics only.",
+              "শ্রেণিভিত্তিক নিজস্ব অনুশীলন। এখানে নির্বাচিত কয়েকটি বিষয়ের নমুনা প্রশ্ন আছে।",
+            )}
+          </p>
+        </div>
+      ) : (
+        <div className="row">
+          {bands.map((b, i) => (
+            <button
+              className={band === i ? "" : "soft"}
+              key={b}
+              onClick={() => choose(i)}
+            >
+              {t("Class ", "শ্রেণি ")}
+              {b}
+            </button>
+          ))}
+        </div>
+      )}
       {local && (
         <div className="row round">
           {[0, 1].map((x) => (
@@ -232,7 +297,9 @@ export default function Page() {
       )}
       <div className="grid">
         {names.map((name, i) => {
-          const n = (local ? 40 + 40 * round : 0) + i * 4 + band;
+          const n = uk
+            ? 120 + (ukGrade - 1) * 5 + i
+            : (local ? 40 + 40 * round : 0) + i * 4 + band;
           return (
             <button
               key={name}
@@ -244,7 +311,7 @@ export default function Page() {
                 data?.role === "teacher" ? run("assign", { id: n }) : start(n)
               }
             >
-              <SubjectArt index={i} />
+              <SubjectArt index={uk ? [0, 1, 2, 6, 5][i] : i} />
               <strong>{name}</strong>
               {data?.role === "teacher" && data.missions[n].title}
               <span>
@@ -274,8 +341,8 @@ export default function Page() {
             open(-1);
           }}
         >
-          <Orbit color="#7145ef" size={34} />
-          LearnVerse
+          <Mark />
+          SchoolGame
         </button>
         {!data && !login && (
           <nav>
@@ -324,12 +391,14 @@ export default function Page() {
       {!data ? (
         login ? (
           <form
+            className="loginBox"
             onSubmit={(e) => {
               e.preventDefault();
               run("login", Object.fromEntries(new FormData(e.currentTarget)));
             }}
           >
-            <small>LEARNVERSE</small>
+            <LoginArt />
+            <small>SCHOOLGAME</small>
             {msg && <div role="status">{msg}</div>}
             <h2>{t("Welcome back", "স্বাগতম")}</h2>
             <label>
@@ -433,13 +502,10 @@ export default function Page() {
               </button>
               {!paused && (
                 <>
-                  <div
-                    className="questionInfo"
-                    data-topic={Math.floor((id % 40) / 4)}
-                  >
-                    <strong>{names[Math.floor((id % 40) / 4)]}</strong> ·{" "}
-                    {t("Class ", "শ্রেণি ")}
-                    {bands[id % 4]} · {t("Question ", "প্রশ্ন ")}
+                  <div className="questionInfo" data-topic={topic}>
+                    <strong>{names[topic]}</strong> · {t("Class ", "শ্রেণি ")}
+                    {uk ? ukGrade.toLocaleString(lang) : bands[id % 4]} ·{" "}
+                    {t("Question ", "প্রশ্ন ")}
                     {(step + 1).toLocaleString(bangla ? "bn-BD" : "en-US")}
                     <br />
                     {game.kind === "choice"
@@ -586,7 +652,7 @@ export default function Page() {
                   <button
                     key={i}
                     onClick={() => {
-                      setLocal(i >= 40);
+                      setTrack(i >= 120 ? "uk" : i >= 40 ? "bd" : "global");
                       choose(i % 4);
                       open(i);
                     }}
@@ -631,13 +697,7 @@ export default function Page() {
           )}
         </>
       )}
-      <footer>
-        LearnVerse　·　
-        {t(
-          "Demo only • Draft learning content • Use fictional accounts",
-          "ডেমো • খসড়া পাঠ • কাল্পনিক অ্যাকাউন্ট ব্যবহার করুন",
-        )}
-      </footer>
+      <Credit bn={bangla} />
     </main>
   );
 }

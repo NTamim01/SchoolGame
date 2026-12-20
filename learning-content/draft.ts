@@ -1,3 +1,4 @@
+import { ukStarters } from "./british";
 import { more } from "./practice";
 import { localLessons } from "./bangladesh";
 const globalLessons = `You have 6 shells and find 7 more. How many now?|13|Add the two groups.|6 + 7 = 13.
@@ -40,7 +41,7 @@ You have 9 coins and spend 4. How many are left?|5|Take away the amount spent.|9
 A pack of 6 pens costs 48 coins. What is the cost per pen?|8|Split the price equally.|48 ÷ 6 = 8.
 You save 20% of 350 each month. How much do you save monthly?|70|20 percent is one fifth.|350 ÷ 5 = 70.
 An account starts with 1000 and earns 10% compound interest each year. Find the balance after two years.|1210|The second year earns interest on the first year’s balance.|1000 × 1.1 × 1.1 = 1210.`;
-export const missions = [globalLessons, localLessons, more]
+const original = [globalLessons, localLessons, more]
   .join("\n")
   .split("\n")
   .map((line, id) => {
@@ -61,3 +62,4 @@ export const missions = [globalLessons, localLessons, more]
       explanation,
     };
   });
+export const missions = [...original, ...ukStarters];

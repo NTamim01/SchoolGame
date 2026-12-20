@@ -7,7 +7,7 @@ import { app } from "../backend/src/app";
 import { missions } from "../learning-content/draft";
 import { shuffle, matches } from "../game-engine/score";
 test("subject bank and answer validation", () => {
-  assert.equal(missions.length, 120);
+  assert.equal(missions.length, 170);
   for (const m of missions) {
     assert.ok(m.hint && m.title && m.solution && m.explanation);
     assert.equal(new Set(m.items).size, m.items.length);
@@ -155,7 +155,7 @@ test("roles, isolation and unique stars", async (t) => {
 });
 import { question, publicQuestion } from "../learning-content/stream";
 test("bilingual streams stay in their subject and grade", () => {
-  for (let id = 0; id < 120; id++)
+  for (let id = 0; id < 170; id++)
     for (const bn of [true, false]) {
       const seen = new Set<string>();
       for (let step = 0; step < 100; step++) {

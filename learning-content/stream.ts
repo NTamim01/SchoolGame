@@ -1,3 +1,4 @@
+import { british, extended } from "./british";
 import { starter } from "./translations";
 import { shuffle } from "../game-engine/score";
 const lists = [
@@ -11,7 +12,21 @@ const lists = [
   "Bee~Pollination~মৌমাছি~পরাগায়ন|Earthworm~Loosening soil~কেঁচো~মাটি ঝুরঝুরে করা|Mangroves~Protecting coastlines~ম্যানগ্রোভ~উপকূল রক্ষা|Composting~Turning kitchen scraps into fertiliser~কম্পোস্ট তৈরি~রান্নাঘরের বর্জ্য থেকে সার তৈরি|Solar panel~Making electricity from sunlight~সৌর প্যানেল~সূর্যালোক থেকে বিদ্যুৎ তৈরি|Drip irrigation~Delivering water directly near roots~ড্রিপ সেচ~শিকড়ের কাছে সরাসরি পানি দেওয়া|Crop rotation~Alternating crops on a field~শস্য পর্যায়~এক জমিতে পালা করে বিভিন্ন ফসল চাষ|Mulching~Covering soil to retain moisture~মালচিং~আর্দ্রতা ধরে রাখতে মাটি ঢেকে রাখা",
   "Mercury~Closest planet to the Sun~বুধ~সূর্যের নিকটতম গ্রহ|Venus~Hottest planet~শুক্র~উষ্ণতম গ্রহ|Earth~Our home planet~পৃথিবী~আমাদের বাসভূমি|Mars~Red planet~মঙ্গল~লাল গ্রহ|Jupiter~Largest planet~বৃহস্পতি~বৃহত্তম গ্রহ|Saturn~Planet with the most prominent rings~শনি~সবচেয়ে স্পষ্ট বলয়যুক্ত গ্রহ|Uranus~Planet rotating almost on its side~ইউরেনাস~প্রায় কাত হয়ে ঘূর্ণায়মান গ্রহ|Neptune~Farthest planet from the Sun~নেপচুন~সূর্য থেকে দূরতম গ্রহ",
 ].map((s) => s.split("|").map((row) => row.split("~")));
-export function question(id: number, step: number, bn: boolean) {
+export function question(
+  id: number,
+  step: number,
+  bn: boolean,
+): ReturnType<typeof british> {
+  if (id >= 120) {
+    if (step === 0) return british(id, bn);
+    const subject = (id - 120) % 5,
+      grade = Math.floor((id - 120) / 5) + 1;
+    const level = grade <= 2 ? 0 : grade <= 5 ? 1 : grade <= 8 ? 2 : 3;
+    if (subject === 0 || step % 2 === 1)
+      return extended(id, step, grade, subject, bn);
+    const base = [0, 1, 2, 6, 5][subject] * 4 + level;
+    return { ...question(base, 1 + Math.floor(step / 2) + grade * 3, bn), id };
+  }
   const topic = Math.floor((id % 40) / 4),
     level = id % 4;
   if (!step) return starter(id, bn);
