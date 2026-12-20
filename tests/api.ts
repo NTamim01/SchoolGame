@@ -7,7 +7,9 @@ import { app } from "../backend/src/app";
 import { missions } from "../learning-content/draft";
 import { shuffle, matches } from "../game-engine/score";
 test("all sequences playable", () => {
+  assert.equal(missions.length, 80);
   for (const m of missions) {
+    assert.ok(m.hint && m.title && m.items.length >= 3);
     assert.equal(new Set(m.items).size, m.items.length);
     assert(!matches(m.items, shuffle(m.items)));
   }

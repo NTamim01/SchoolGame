@@ -19,7 +19,7 @@ import {
 import Schools from "./Schools";
 import Password from "./Password";
 import Island from "./Island";
-import { worlds, bn, bands } from "../../shared/worlds";
+import { worlds, bn, bands, subjects, gradeBand } from "../../shared/worlds";
 type Dashboard = {
   school: string;
   role: string;
@@ -54,6 +54,7 @@ export default function Page() {
     [bangla, toggle] = useState(false),
     [login, show] = useState(false),
     [id, select] = useState(-1),
+    [local, setLocal] = useState(true),
     [band, choose] = useState(1),
     [answer, pick] = useState<string[]>([]),
     [msg, say] = useState(""),
@@ -61,7 +62,7 @@ export default function Page() {
     [busy, wait] = useState(false),
     [paused, pause] = useState(false);
   const t = (a: string, b: string) => (bangla ? b : a),
-    names = bangla ? bn : worlds,
+    names = local ? subjects : bangla ? bn : worlds,
     game = data?.missions[id],
     wins = data?.records[0]?.wins || [];
   function open(i: number) {
@@ -117,11 +118,18 @@ export default function Page() {
         );
         if (!result.correct) return;
       }
-      if (path === "dashboard") set(result);
-      else {
+      if (path === "dashboard") {
+        set(result);
+        if (result.grade) choose(gradeBand(result.grade));
+      } else {
         const res = await fetch("/api/v1/dashboard");
         if (!res.ok) throw Error();
-        set(await res.json());
+        const fresh = await res.json();
+        set(fresh);
+        if (path === "login" && fresh.grade && id < 0) {
+          choose(gradeBand(fresh.grade));
+          setLocal(true);
+        }
         show(false);
       }
     } catch {
@@ -140,7 +148,34 @@ export default function Page() {
   const map = (
     <section id="worlds">
       <small>{t("THE WORLD MAP", "বিশ্ব মানচিত্র")}</small>
-      <h2>{t("Explore learning worlds", "শেখার জগৎ ঘুরে দেখো")}</h2>
+      <h2>
+        {local
+          ? "বাংলাদেশের পাঠশালা"
+          : t("Explore learning worlds", "শেখার জগৎ ঘুরে দেখো")}
+      </h2>
+      <div className="row tracks">
+        {[true, false].map((v) => (
+          <button
+            key={String(v)}
+            aria-pressed={local === v}
+            className={local === v ? "" : "soft"}
+            onClick={() => setLocal(v)}
+          >
+            {v ? "🇧🇩 বাংলাদেশ" : "🌍 " + t("Global games", "বিশ্বের গেম")}
+          </button>
+        ))}
+      </div>
+      {local && (
+        <p lang="bn">
+          বিষয় বেছে নাও।{" "}
+          {data?.role === "student" && (
+            <>
+              এই স্তরে অর্জন ★{" "}
+              {wins.filter((x) => x >= 40 && x % 4 === band).length}/10
+            </>
+          )}
+        </p>
+      )}
       <div className="row">
         {bands.map((b, i) => (
           <button
@@ -156,7 +191,7 @@ export default function Page() {
       <div className="grid">
         {names.map((name, i) => {
           const Icon = icons[i],
-            n = i * 4 + band;
+            n = (local ? 40 : 0) + i * 4 + band;
           return (
             <button
               key={name}
@@ -178,7 +213,9 @@ export default function Page() {
                     : "Assign to school"
                   : wins.includes(n)
                     ? "★ " + t("Replay", "আবার খেলো")
-                    : t("Explore", "খেলো")}{" "}
+                    : local
+                      ? "খেলো"
+                      : t("Explore", "খেলো")}{" "}
                 →
               </span>
             </button>
@@ -313,7 +350,12 @@ export default function Page() {
           ) : game && data.role === "student" ? (
             <section className="panel">
               <button className="soft" onClick={() => open(-1)}>
-                ← {names[Math.floor(id / 4)]}
+                ←{" "}
+                {
+                  (id >= 40 ? subjects : bangla ? bn : worlds)[
+                    Math.floor((id % 40) / 4)
+                  ]
+                }
               </button>{" "}
               <button onClick={() => pause(!paused)}>
                 {paused ? t("Resume", "চালু") : t("Pause", "বিরতি")}
@@ -321,6 +363,9 @@ export default function Page() {
               {!paused && (
                 <>
                   <h2>{game.title}</h2>
+                  {id >= 40 && !bangla && (
+                    <p lang="bn">সঠিক ক্রমে সাজাও। সরাতে উত্তরে চাপ দাও।</p>
+                  )}
                   <p>
                     {t(
                       "Choose tiles in order. Tap an answer to remove it.",
@@ -367,7 +412,10 @@ export default function Page() {
                       onClick={() => {
                         if ("speechSynthesis" in window) {
                           const u = new SpeechSynthesisUtterance(game.title);
-                          u.lang = Math.floor(id / 4) === 3 ? "bn-BD" : "en-US";
+                          u.lang =
+                            id >= 40 || Math.floor(id / 4) === 3
+                              ? "bn-BD"
+                              : "en-US";
                           speechSynthesis.speak(u);
                         } else say(game.title);
                       }}
@@ -377,8 +425,12 @@ export default function Page() {
                   </div>
                   <p role="status">{msg}</p>
                   {wins.includes(id) && (
-                    <button onClick={() => open((id + 4) % 40)}>
-                      {t("Next world", "পরের জগৎ")} →
+                    <button
+                      onClick={() =>
+                        open((id >= 40 ? 40 : 0) + ((id + 4) % 40))
+                      }
+                    >
+                      {id >= 40 ? "পরের বিষয়" : t("Next world", "পরের জগৎ")} →
                     </button>
                   )}
                 </>
@@ -399,8 +451,8 @@ export default function Page() {
                   ) : (
                     <>
                       {r.handle} · {t("Class", "শ্রেণি")} {r.grade} ·{" "}
-                      <Star size={18} fill="gold" /> {r.wins.length}/40{" "}
-                      {r.wins.length > 0 ? "🏅" : ""}{" "}
+                      <Star size={18} fill="gold" /> {r.wins.length}/
+                      {data.missions.length} {r.wins.length > 0 ? "🏅" : ""}{" "}
                       {r.wins.map((i) => data.missions[i].title).join(" • ")}
                     </>
                   )}
@@ -408,7 +460,14 @@ export default function Page() {
               ))}
               {data.role === "student" &&
                 data.tasks.map((i) => (
-                  <button key={i} onClick={() => open(i)}>
+                  <button
+                    key={i}
+                    onClick={() => {
+                      setLocal(i >= 40);
+                      choose(i % 4);
+                      open(i);
+                    }}
+                  >
                     ⚑ {data.missions[i].title}
                   </button>
                 ))}

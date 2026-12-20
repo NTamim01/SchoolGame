@@ -348,3 +348,12 @@ p {
 .security h2 {
   font-size: clamp(22px, 5vw, 30px);
 }
+.tracks button[aria-pressed="true"] {
+  background: #00664f;
+}
+.tracks {
+  margin-bottom: 18px;
+}
+.card {
+  overflow-wrap: anywhere;
+}

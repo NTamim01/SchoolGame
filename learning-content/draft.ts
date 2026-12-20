@@ -1,4 +1,4 @@
-// Objective | solution sequence | reasoning
+import { localLessons } from "./bangladesh"; // Objective | solution sequence | reasoning
 export const missions =
   `Build the tower from smallest to largest|2,5,9|Compare how many blocks each number represents.
 Cross the bridge in increasing order|1/4,1/2,3/4,1|Think in quarters. One half is two quarters.
@@ -39,7 +39,7 @@ Trace a Sun-like star|Protostar,Main sequence,Red giant,White dwarf|After the gi
 Pack for a rainy walk|Check weather,Put on raincoat,Step outside|Prepare before leaving home.
 Buy a book at the market|Check price,Pay,Collect change|Check the cost before handing over money.
 Sort costs from lowest to highest|20% of ৳100,Half of ৳60,৳50 less ৳10|Calculate each amount in taka.
-Track ৳100 at 10% annual compound interest|৳100,৳110,৳121,৳133.10|Multiply the previous balance by 1.1 each year.`
+Track ৳100 at 10% annual compound interest|৳100,৳110,৳121,৳133.10|Multiply the previous balance by 1.1 each year.${"\n"}${localLessons}`
     .split("\n")
     .map((line, id) => {
       const [title, items, hint] = line.split("|");

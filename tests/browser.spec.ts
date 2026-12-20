@@ -18,6 +18,14 @@ test("student journey", async ({ page }) => {
   await page.getByText("Continue").click();
   await page.getByText("My adventure").waitFor();
   await widths();
+  await page.getByText("গণিত", { exact: true }).click();
+  await page.getByText("Check", { exact: true }).waitFor();
+  await widths();
+  for (const name of ["১/৪", "১/২", "৩/৪", "১", "Check"])
+    await page.getByRole("button", { name, exact: true }).click();
+  await expect(page.getByText("পরের বিষয়", { exact: false })).toBeVisible();
+  await page.reload();
+  await page.getByText("Global games", { exact: false }).click();
   await page.getByText("Math Kingdom").click();
   await page.getByText("Check", { exact: true }).waitFor();
   await widths();
