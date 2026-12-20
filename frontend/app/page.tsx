@@ -1,25 +1,18 @@
 "use client";
 import { useState, useEffect } from "react";
-import {
-  Orbit,
-  ArrowRight,
-  Castle,
-  FlaskConical,
-  BookOpen,
-  Languages,
-  Landmark,
-  Globe2,
-  Bot,
-  Trees,
-  Rocket,
-  Wallet,
-  Star,
-  Volume2,
-} from "lucide-react";
+import { Orbit, ArrowRight, Eye, EyeOff, Star, Volume2 } from "lucide-react";
+import SubjectArt from "./SubjectArt";
 import Schools from "./Schools";
 import Password from "./Password";
 import Island from "./Island";
-import { worlds, bn, bands, subjects, gradeBand } from "../../shared/worlds";
+import {
+  worlds,
+  bn,
+  bands,
+  subjects,
+  englishSubjects,
+  gradeBand,
+} from "../../shared/worlds";
 type Dashboard = {
   school: string;
   role: string;
@@ -35,30 +28,23 @@ type Dashboard = {
     wins: number[];
     legacy: number;
   }[];
-  missions: {
-    id: number;
-    title: string;
-    hint: string;
-    kind: "choice" | "text" | "number";
-    items: string[];
-  }[];
+  missions: Pair[];
   drafts: { id: number; body: string; status: string }[];
 };
-const icons = [
-  Castle,
-  FlaskConical,
-  BookOpen,
-  Languages,
-  Landmark,
-  Globe2,
-  Bot,
-  Trees,
-  Rocket,
-  Wallet,
-];
+type Question = {
+  id: number;
+  title: string;
+  hint: string;
+  kind: "choice" | "text" | "number";
+  items: string[];
+};
+type Pair = { bn: Question; en: Question };
 export default function Page() {
-  const [data, set] = useState<Dashboard>(),
+  const [raw, set] = useState<Dashboard>(),
     [bangla, toggle] = useState(false),
+    [visible, reveal] = useState(false),
+    [step, advance] = useState(0),
+    [extra, replace] = useState<Pair>(),
     [login, show] = useState(false),
     [id, select] = useState(-1),
     [local, setLocal] = useState(true),
@@ -71,11 +57,24 @@ export default function Page() {
     [busy, wait] = useState(false),
     [paused, pause] = useState(false);
   const t = (a: string, b: string) => (bangla ? b : a),
-    names = local ? subjects : bangla ? bn : worlds,
-    game = data?.missions[id],
+    lang = bangla ? "bn" : "en",
+    data = raw
+      ? { ...raw, missions: raw.missions.map((m) => m[lang]) }
+      : undefined,
+    names = local
+      ? bangla
+        ? subjects
+        : englishSubjects
+      : bangla
+        ? bn
+        : worlds,
+    game = extra?.[lang] ?? data?.missions[id],
     wins = data?.records[0]?.wins || [];
   function open(i: number) {
     select(i);
+    advance(0);
+    replace(undefined);
+    reveal(false);
     solve(false);
     if (i >= 40) setRound(i >= 80 ? 1 : 0);
     pick([]);
@@ -101,6 +100,7 @@ export default function Page() {
           : {},
       );
       if (response.status === 401) {
+        reveal(false);
         set(undefined);
         if (body) {
           show(true);
@@ -119,18 +119,27 @@ export default function Page() {
         return;
       }
       const result = await response.json();
+      if (path === "practice") {
+        replace(result);
+        advance(step + 1);
+        pick([]);
+        say("");
+        solve(false);
+        pause(false);
+        return;
+      }
       if (path === "play") {
         solve(result.correct);
         say(
           result.correct
             ? (result.stars
                 ? t("Excellent! +1 star", "চমৎকার! +১ তারা")
-                : t("Correct! Already earned", "সঠিক! আগেই অর্জিত")) +
+                : t("Correct!", "সঠিক!")) +
                 " " +
                 result.explanation
             : t("Try again. ", "আবার চেষ্টা করো। ") + game?.hint,
         );
-        if (!result.correct) return;
+        if (!result.correct || !result.stars) return;
       }
       if (path === "dashboard") {
         set(result);
@@ -139,8 +148,9 @@ export default function Page() {
         const res = await fetch("/api/v1/dashboard");
         if (!res.ok) throw Error();
         const fresh = await res.json();
-        if (path === "play" && data) fresh.missions = data.missions;
+        if (path === "play" && raw) fresh.missions = raw.missions;
         set(fresh);
+        reveal(false);
         if (path === "login" && fresh.grade && id < 0) {
           choose(gradeBand(fresh.grade));
           setLocal(true);
@@ -154,6 +164,7 @@ export default function Page() {
     }
   }
   useEffect(() => {
+    toggle(localStorage.getItem("lv-language") === "bn");
     void run();
   }, []);
   function start(i = -1) {
@@ -165,7 +176,7 @@ export default function Page() {
       <small>{t("THE WORLD MAP", "বিশ্ব মানচিত্র")}</small>
       <h2>
         {local
-          ? "বাংলাদেশের পাঠশালা"
+          ? t("Bangladesh classroom", "বাংলাদেশের পাঠশালা")
           : t("Explore learning worlds", "শেখার জগৎ ঘুরে দেখো")}
       </h2>
       <div className="row tracks">
@@ -176,16 +187,18 @@ export default function Page() {
             className={local === v ? "" : "soft"}
             onClick={() => setLocal(v)}
           >
-            {v ? "🇧🇩 বাংলাদেশ" : "🌍 " + t("Global games", "বিশ্বের গেম")}
+            {v
+              ? t("🇧🇩 Bangladesh", "🇧🇩 বাংলাদেশ")
+              : "🌍 " + t("Global games", "বিশ্বের গেম")}
           </button>
         ))}
       </div>
       {local && (
-        <p lang="bn">
-          বিষয় বেছে নাও।{" "}
+        <p>
+          {t("Choose a subject.", "বিষয় বেছে নাও।")}{" "}
           {data?.role === "student" && (
             <>
-              এই স্তরে অর্জন ★{" "}
+              {t("Level stars", "এই স্তরে অর্জন")} ★{" "}
               {wins.filter((x) => x >= 40 && x % 4 === band).length}/20
             </>
           )}
@@ -212,15 +225,14 @@ export default function Page() {
               className={round === x ? "" : "soft"}
               onClick={() => setRound(x)}
             >
-              {x ? "অনুশীলন ২" : "অনুশীলন ১"}
+              {x ? t("Practice 2", "অনুশীলন ২") : t("Practice 1", "অনুশীলন ১")}
             </button>
           ))}
         </div>
       )}
       <div className="grid">
         {names.map((name, i) => {
-          const Icon = icons[i],
-            n = (local ? 40 + 40 * round : 0) + i * 4 + band;
+          const n = (local ? 40 + 40 * round : 0) + i * 4 + band;
           return (
             <button
               key={name}
@@ -232,19 +244,17 @@ export default function Page() {
                 data?.role === "teacher" ? run("assign", { id: n }) : start(n)
               }
             >
-              <Icon size={32} />
+              <SubjectArt index={i} />
               <strong>{name}</strong>
-              {data?.missions[n].title}
+              {data?.role === "teacher" && data.missions[n].title}
               <span>
                 {data?.role === "teacher"
                   ? data.tasks.includes(n)
-                    ? "Assigned"
-                    : "Assign to school"
+                    ? t("Assigned", "দেওয়া হয়েছে")
+                    : t("Assign to school", "স্কুলে দিন")
                   : wins.includes(n)
                     ? "★ " + t("Replay", "আবার খেলো")
-                    : local
-                      ? "খেলো"
-                      : t("Explore", "খেলো")}{" "}
+                    : t("Explore", "খেলো")}{" "}
                 →
               </span>
             </button>
@@ -258,6 +268,7 @@ export default function Page() {
       <header>
         <button
           className="brand"
+          disabled={busy}
           onClick={() => {
             show(false);
             open(-1);
@@ -285,12 +296,26 @@ export default function Page() {
             }}
           />
         )}
-        <button className="soft" onClick={() => toggle(!bangla)}>
+        <button
+          className="soft"
+          disabled={busy}
+          onClick={() => {
+            localStorage.setItem("lv-language", bangla ? "en" : "bn");
+            toggle(!bangla);
+            if (game) {
+              pick([]);
+              say(solved ? (!bangla ? "সঠিক!" : "Correct!") : "");
+            }
+          }}
+        >
           {t("বাংলা", "English")}
         </button>
         <button
           disabled={busy}
-          onClick={() => (data ? run("logout", {}) : show(true))}
+          onClick={() => {
+            reveal(false);
+            data ? run("logout", {}) : show(true);
+          }}
         >
           {data ? t("Sign out", "বের হন") : t("Sign in", "প্রবেশ")}
         </button>
@@ -311,10 +336,32 @@ export default function Page() {
               {t("Username", "ব্যবহারকারী")}
               <input name="handle" required autoComplete="username" />
             </label>
-            <label>
-              {t("Password", "পাসওয়ার্ড")}
-              <input name="password" type="password" required />
-            </label>
+            <div>
+              <label htmlFor="login-password">
+                {t("Password", "পাসওয়ার্ড")}
+              </label>
+              <div className="passwordLine">
+                <input
+                  id="login-password"
+                  autoComplete="current-password"
+                  name="password"
+                  type={visible ? "text" : "password"}
+                  required
+                />
+                <button
+                  type="button"
+                  aria-label={
+                    visible
+                      ? t("Hide password", "পাসওয়ার্ড লুকান")
+                      : t("Show password", "পাসওয়ার্ড দেখুন")
+                  }
+                  aria-pressed={visible}
+                  onClick={() => reveal(!visible)}
+                >
+                  {visible ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
+              </div>
+            </div>
             <button disabled={busy}>
               {busy ? "…" : t("Continue", "এগিয়ে যাও")}
             </button>
@@ -366,8 +413,8 @@ export default function Page() {
             <section id="how">
               <h2>{t("How it works", "কীভাবে কাজ করে")}</h2>
               {t(
-                "Choose a class and world. Sign in with your account. Solve a problem or choose the best answer. Earn one star for each new solution.",
-                "শ্রেণি ও জগৎ বেছে নাও। নিজের অ্যাকাউন্টে প্রবেশ করো। সমস্যা সমাধান করো বা সঠিক উত্তর বেছে নাও। প্রতিটি নতুন সমাধানে একটি তারা পাবে।",
+                "Choose a class and world. Sign in with your account. Solve a problem or choose the best answer. Earn a star for each new starter problem, then keep practising.",
+                "শ্রেণি ও জগৎ বেছে নাও। নিজের অ্যাকাউন্টে প্রবেশ করো। সমস্যা সমাধান করো বা সঠিক উত্তর বেছে নাও। প্রতিটি মূল প্রশ্ন প্রথমবার সমাধান করে তারা পাও। তারপর যত খুশি অনুশীলন করো।",
               )}
             </section>
           </>
@@ -379,45 +426,29 @@ export default function Page() {
           ) : game && data.role === "student" ? (
             <section className="panel">
               <button disabled={busy} className="soft" onClick={() => open(-1)}>
-                ←{" "}
-                {
-                  (id >= 40 ? subjects : bangla ? bn : worlds)[
-                    Math.floor((id % 40) / 4)
-                  ]
-                }
+                ← {t("All subjects", "সব বিষয়")}
               </button>{" "}
               <button onClick={() => pause(!paused)}>
                 {paused ? t("Resume", "চালু") : t("Pause", "বিরতি")}
               </button>
               {!paused && (
                 <>
-                  <div className="questionInfo">
-                    {local
-                      ? "শ্রেণি " +
-                        bands[id % 4] +
-                        " · অনুশীলন " +
-                        (id >= 80 ? "২" : "১")
-                      : "Class " + bands[id % 4]}{" "}
-                    ·{" "}
-                    {game.kind === "choice"
-                      ? local
-                        ? "একটি উত্তর বেছে নাও"
-                        : "Choose one answer"
-                      : game.kind === "number"
-                        ? local
-                          ? "সংখ্যায় উত্তর লেখো"
-                          : "Enter a number"
-                        : local && Math.floor((id % 40) / 4) !== 2
-                          ? "শব্দ লিখে উত্তর দাও"
-                          : "Fill in the blank"}
-                  </div>
-                  <h2
-                    lang={
-                      local && Math.floor((id % 40) / 4) !== 2 ? "bn" : "en"
-                    }
+                  <div
+                    className="questionInfo"
+                    data-topic={Math.floor((id % 40) / 4)}
                   >
-                    {game.title}
-                  </h2>
+                    <strong>{names[Math.floor((id % 40) / 4)]}</strong> ·{" "}
+                    {t("Class ", "শ্রেণি ")}
+                    {bands[id % 4]} · {t("Question ", "প্রশ্ন ")}
+                    {(step + 1).toLocaleString(bangla ? "bn-BD" : "en-US")}
+                    <br />
+                    {game.kind === "choice"
+                      ? t("Choose one answer", "একটি উত্তর বেছে নাও")
+                      : game.kind === "number"
+                        ? t("Enter a number", "সংখ্যায় উত্তর লেখো")
+                        : t("Write your answer", "উত্তর লেখো")}
+                  </div>
+                  <h2 lang={lang}>{game.title}</h2>
                   {game.kind === "choice" ? (
                     <div className="choices">
                       {game.items.map((x, i) => (
@@ -438,7 +469,7 @@ export default function Page() {
                     </div>
                   ) : (
                     <label className="entry">
-                      {local ? "তোমার উত্তর" : "Your answer"}
+                      {t("Your answer", "তোমার উত্তর")}
                       <input
                         autoComplete="off"
                         maxLength={120}
@@ -447,7 +478,7 @@ export default function Page() {
                         inputMode={game.kind === "number" ? "decimal" : "text"}
                         placeholder={
                           game.kind === "number"
-                            ? local
+                            ? bangla
                               ? "বাংলা বা ইংরেজি অঙ্ক"
                               : "Type your answer"
                             : "…"
@@ -462,7 +493,7 @@ export default function Page() {
                             !e.nativeEvent.isComposing &&
                             answer[0]?.trim()
                           )
-                            run("play", { id, answer });
+                            run("play", { id, answer, step, bn: bangla });
                         }}
                       />
                     </label>
@@ -470,14 +501,20 @@ export default function Page() {
                   <div className="row">
                     <button
                       disabled={busy || solved || !answer[0]?.trim()}
-                      onClick={() => run("play", { id, answer })}
+                      onClick={() =>
+                        run("play", { id, answer, step, bn: bangla })
+                      }
                     >
                       {t("Check", "যাচাই")}
                     </button>
                     <button
                       disabled={busy}
                       className="soft"
-                      onClick={() => open(id)}
+                      onClick={() => {
+                        pick([]);
+                        say("");
+                        solve(false);
+                      }}
                     >
                       {t("Restart", "আবার")}
                     </button>
@@ -493,11 +530,7 @@ export default function Page() {
                       onClick={() => {
                         if ("speechSynthesis" in window) {
                           const u = new SpeechSynthesisUtterance(game.title);
-                          u.lang =
-                            (id >= 40 && Math.floor((id % 40) / 4) !== 2) ||
-                            Math.floor(id / 4) === 3
-                              ? "bn-BD"
-                              : "en-US";
+                          u.lang = bangla ? "bn-BD" : "en-US";
                           speechSynthesis.speak(u);
                         } else say(game.title);
                       }}
@@ -506,23 +539,16 @@ export default function Page() {
                     </button>
                   </div>
                   <p role="status">{msg}</p>
-                  {solved && id >= 40 && (
-                    <button
-                      className="soft"
-                      onClick={() => open(id >= 80 ? id - 40 : id + 40)}
-                    >
-                      একই বিষয়ের অন্য প্রশ্ন
-                    </button>
-                  )}{" "}
-                  {solved && (
-                    <button
-                      onClick={() =>
-                        open(Math.floor(id / 40) * 40 + ((id + 4) % 40))
-                      }
-                    >
-                      {id >= 40 ? "পরের বিষয়" : t("Next world", "পরের জগৎ")} →
-                    </button>
-                  )}
+                  <button
+                    disabled={busy}
+                    className={solved ? "" : "soft"}
+                    onClick={() => run("practice", { id, step: step + 1 })}
+                  >
+                    {solved
+                      ? t("Next question", "পরের প্রশ্ন")
+                      : t("Skip question", "প্রশ্নটি বাদ দাও")}{" "}
+                    →
+                  </button>
                 </>
               )}
             </section>

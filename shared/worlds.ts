@@ -26,7 +26,7 @@ export const bands = ["1–2", "3–5", "6–8", "9–10"];
 export const subjects = [
   "গণিত",
   "বিজ্ঞান",
-  "English for Today",
+  "ইংরেজি",
   "বাংলা",
   "বাংলাদেশ ও বিশ্বপরিচয়",
   "ভূগোল ও ঋতু",
@@ -37,3 +37,16 @@ export const subjects = [
 ];
 export const gradeBand = (grade: number) =>
   grade <= 2 ? 0 : grade <= 5 ? 1 : grade <= 8 ? 2 : 3;
+
+export const englishSubjects = [
+  "Math",
+  "Science",
+  "English",
+  "Bangla",
+  "Bangladesh & Global Studies",
+  "Geography & Seasons",
+  "Information & Communication Technology",
+  "Agriculture & Environment",
+  "Time & Astronomy",
+  "Everyday Finance",
+];

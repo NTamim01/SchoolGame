@@ -153,3 +153,27 @@ test("roles, isolation and unique stars", async (t) => {
       .send({ handle: "platform.sun", password })
       .expect(password === payload.current ? 401 : 200);
 });
+import { question, publicQuestion } from "../learning-content/stream";
+test("bilingual streams stay in their subject and grade", () => {
+  for (let id = 0; id < 120; id++)
+    for (const bn of [true, false]) {
+      const seen = new Set<string>();
+      for (let step = 0; step < 100; step++) {
+        const item = question(id, step, bn);
+        assert.equal(item.id % 40, id % 40);
+        assert.ok(
+          item.title && item.hint && item.solution && item.explanation,
+          id + " " + step,
+        );
+        assert(!item.title.includes("undefined"));
+        if (item.kind === "choice") {
+          assert(item.items.includes(item.solution));
+          assert.equal(new Set(item.items).size, 3);
+        }
+        assert(matches(item.solution, [item.solution]));
+        seen.add(item.title);
+      }
+      assert.ok(seen.size >= 6, id + " has " + seen.size);
+      assert(!("solution" in publicQuestion(id, 50, bn)));
+    }
+});

@@ -3,7 +3,7 @@ test("manage both schools without signing in again", async ({ page }) => {
   await page.goto("/");
   await page.getByText("Start Your Adventure").click();
   await page.getByLabel("Username").fill("platform.sun");
-  await page.getByLabel("Password").fill("Explore!2026");
+  await page.getByLabel("Password", { exact: true }).fill("Explore!2026");
   await page.getByText("Continue").click();
   for (const [name, student] of [
     ["Green Valley Academy", "student.green"],

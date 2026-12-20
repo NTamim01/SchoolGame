@@ -7,6 +7,7 @@ import { compare, hash } from "bcryptjs";
 import { z } from "zod";
 import type { connect } from "../../database/db";
 import { missions } from "../../learning-content/draft";
+import { publicQuestion, question } from "../../learning-content/stream";
 import { matches, shuffle } from "../../game-engine/score";
 const digest = (s: string) => createHash("sha256").update(s).digest("hex");
 export function app({ query: q }: Awaited<ReturnType<typeof connect>>) {
@@ -153,13 +154,36 @@ export function app({ query: q }: Awaited<ReturnType<typeof connect>>) {
       records,
       drafts,
       tasks,
-      missions: missions.map(({ id, title, hint, kind, items }) => ({
+      missions: missions.map(({ id, title, items, hint, kind }) => ({
         id,
         title,
         hint,
         kind,
         items: shuffle(items),
+        en: publicQuestion(id, 0, false),
+        bn: publicQuestion(id, 0, true),
       })),
+    });
+  });
+  r.post("/practice", async (req, res) => {
+    if (res.locals.u.role !== "student") return res.sendStatus(403);
+    const { id, step } = z
+      .object({
+        id: z
+          .number()
+          .int()
+          .min(0)
+          .max(missions.length - 1),
+        step: z
+          .number()
+          .int()
+          .positive()
+          .max(Number.MAX_SAFE_INTEGER - 1),
+      })
+      .parse(req.body);
+    res.json({
+      en: publicQuestion(id, step, false),
+      bn: publicQuestion(id, step, true),
     });
   });
   r.post("/assign", async (req, res) => {
@@ -201,29 +225,42 @@ export function app({ query: q }: Awaited<ReturnType<typeof connect>>) {
   r.post("/play", async (req, res) => {
     const { role, handle } = res.locals.u;
     if (role !== "student") return res.sendStatus(403);
-    const { id, answer } = z
+    const { id, answer, step, bn } = z
       .object({
         id: z
           .number()
           .int()
           .min(0)
           .max(missions.length - 1),
+        step: z
+          .number()
+          .int()
+          .nonnegative()
+          .max(Number.MAX_SAFE_INTEGER - 1)
+          .default(0),
+        bn: z.boolean().optional(),
         answer: z.array(z.string().max(180)).max(1),
       })
       .parse(req.body);
-    const correct = matches(missions[id].solution, answer);
-    const stars = correct
-      ? (
-          await q(
-            "insert into win(handle,mission) values($1,$2::int+1000) on conflict do nothing returning mission",
-            [handle, id],
-          )
-        ).length
-      : 0;
+    const item =
+      bn === undefined && step === 0
+        ? missions[id]
+        : question(id, step, bn ?? false);
+    const correct = matches(item.solution, answer);
+    const slot = id >= 40 && step === 1 ? (id >= 80 ? id - 40 : id + 40) : id;
+    const stars =
+      correct && (step === 0 || (step === 1 && id >= 40))
+        ? (
+            await q(
+              "insert into win(handle,mission) values($1,$2::int+1000) on conflict do nothing returning mission",
+              [handle, slot],
+            )
+          ).length
+        : 0;
     res.json({
       correct,
       stars,
-      explanation: correct ? missions[id].explanation : undefined,
+      explanation: correct ? item.explanation : undefined,
     });
   });
   server.use(((err, req, res, next) => {
