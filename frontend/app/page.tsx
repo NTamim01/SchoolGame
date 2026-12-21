@@ -5,7 +5,7 @@ import { ArrowRight, Eye, EyeOff, Star, Volume2 } from "lucide-react";
 import SubjectArt from "./SubjectArt";
 import Schools from "./Schools";
 import Password from "./Password";
-import Island from "./Island";
+import Cover from "./Cover";
 import {
   worlds,
   bn,
@@ -331,7 +331,10 @@ export default function Page() {
     </section>
   );
   return (
-    <main lang={bangla ? "bn" : "en"}>
+    <main
+      className={!data && !login ? "landing" : ""}
+      lang={bangla ? "bn" : "en"}
+    >
       <header>
         <button
           className="brand"
@@ -348,6 +351,7 @@ export default function Page() {
           <nav>
             <a href="#worlds">{t("Worlds", "জগৎ")}</a>
             <a href="#how">{t("How it works", "কীভাবে কাজ করে")}</a>
+            <a href="#contact">{t("Contact", "যোগাযোগ")}</a>
           </nav>
         )}
         {data && (
@@ -447,37 +451,7 @@ export default function Page() {
           </form>
         ) : (
           <>
-            <article>
-              <div>
-                <small>
-                  ✦　
-                  {t(
-                    "PLAY. EXPLORE. LEARN. GROW.",
-                    "খেলো। ঘুরে দেখো। শেখো। বড় হও।",
-                  )}
-                </small>
-                <h1>
-                  {t("An Entire Universe of ", "শেখার এক ")}
-                  <em>{t("Learning", "মহাবিশ্ব")}</em> {t("Awaits.", "অপেক্ষায়।")}
-                </h1>
-                <p>
-                  {t(
-                    "Explore exciting worlds, complete educational missions, discover new skills, and make learning an unforgettable adventure.",
-                    "নতুন জগৎ ঘুরে দেখো, মিশন শেষ করো আর আনন্দে শেখো।",
-                  )}
-                </p>
-                <div className="row">
-                  <button onClick={() => start()}>
-                    {t("Start Your Adventure", "যাত্রা শুরু করো")}{" "}
-                    <ArrowRight size={18} />
-                  </button>
-                  <a href="#worlds">
-                    {t("Explore Learning Worlds", "জগৎ দেখো")}
-                  </a>
-                </div>
-              </div>
-              <Island />
-            </article>
+            <Cover bn={bangla} start={() => start()} track={setTrack} />
             {map}
             <section id="how">
               <h2>{t("How it works", "কীভাবে কাজ করে")}</h2>

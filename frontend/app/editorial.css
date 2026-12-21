@@ -1,0 +1,432 @@
+body {
+  background: #f8f5f9;
+  color: #302340;
+  font-family:
+    "Space Grotesk Variable", "Plus Jakarta Sans Variable", sans-serif;
+}
+main {
+  width: min(94%, 1340px);
+}
+body:has(.landing) {
+  background:
+    radial-gradient(
+        ellipse 100% 850px at 26% 0%,
+        #ffc2e2 0,
+        #c26ca5 47%,
+        #693265 77%,
+        #29152f 100%
+      )
+      top/100% 1000px no-repeat,
+    #29152f;
+}
+.landing {
+  margin-top: clamp(12px, 3vw, 48px);
+  margin-bottom: 32px;
+  background: #faf8fb;
+  border-radius: 23px;
+  overflow: hidden;
+  box-shadow: 0 24px 72px #210c2b57;
+  position: relative;
+}
+.landing > header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 2.3% 3.6%;
+  z-index: 3;
+  flex-wrap: nowrap;
+  gap: 1.4%;
+  color: white;
+}
+.landing .brand {
+  margin-right: 3%;
+  font-weight: 700;
+}
+.landing nav {
+  margin-right: auto;
+  gap: clamp(15px, 3vw, 54px);
+}
+.landing nav a {
+  font-weight: 500;
+  font-size: clamp(14px, 1.24vw, 18px);
+}
+.landing header > .soft,
+.landing header > button:last-child {
+  background: none;
+  color: #1f162a;
+  border-radius: 2px;
+  font-weight: 600;
+}
+.landing header > .soft {
+  margin-left: auto;
+}
+.landing header > button:last-child {
+  border: 1px solid currentColor;
+  min-width: 10%;
+  padding: 10px 15px;
+}
+.landing header > button:last-child:hover {
+  background: #412e54;
+  color: white;
+}
+.cover {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1.51;
+  background:
+    radial-gradient(ellipse at 14% 20%, #716080, transparent 52%), #443359;
+  color: white;
+  container-type: inline-size;
+}
+.sheet,
+.ribbon,
+.intro,
+.indexPanel,
+.explorer,
+.featureLink,
+.downlink {
+  position: absolute;
+}
+.sheet {
+  inset: 0 0 29% 65.5%;
+  background: #fff;
+}
+.sheet:before {
+  content: "";
+  position: absolute;
+  inset: 16% 0 0;
+  background:
+    linear-gradient(#53426421 1px, transparent 1px),
+    linear-gradient(90deg, #53426421 1px, transparent 1px);
+  background-size: 5.7cqw 5.7cqw;
+  mask-image: linear-gradient(transparent, #000 22%, #000 75%, transparent);
+}
+.ribbon {
+  left: 29%;
+  right: 7%;
+  height: 25%;
+  bottom: 20%;
+  background: linear-gradient(95deg, #ffb1e8, #ef8cc2 35%, #a56591);
+  clip-path: polygon(
+    0 0,
+    86% 0,
+    86% 100%,
+    88% 100%,
+    88% 0,
+    94% 0,
+    94% 100%,
+    96% 100%,
+    96% 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+}
+.intro {
+  top: 16%;
+  left: 3.6%;
+  width: 46%;
+}
+.intro h1 {
+  font:
+    700 8.75cqw/0.88 "Space Grotesk Variable",
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.016em;
+  margin: 0;
+}
+:lang(bn) .intro h1 {
+  font-size: 6.5cqw;
+  line-height: 1.14;
+  letter-spacing: 0;
+}
+.intro p {
+  margin: 2.7cqw 0 1.6cqw;
+  width: 52%;
+  font-size: clamp(13px, 1.23cqw, 18px);
+  line-height: 1.46;
+  color: #f6f1fa;
+}
+.intro .begin {
+  padding: 0;
+  background: none;
+  color: white;
+  font-size: clamp(13px, 1.2cqw, 18px);
+  font-weight: 600;
+  gap: 1.1cqw;
+}
+.begin svg {
+  box-sizing: content-box;
+  background: white;
+  color: #302340;
+  padding: 1.45cqw;
+  width: 2cqw;
+  height: 2cqw;
+  transition: background 0.25s;
+}
+.begin:hover svg {
+  background: #ffb2dd;
+}
+.indexPanel {
+  top: 16%;
+  right: 3.6%;
+  width: 26.8%;
+  color: #201b23;
+}
+.panelTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 1.4cqw;
+}
+.panelTitle i {
+  font-size: clamp(13px, 1.15cqw, 18px);
+  color: #685f70;
+}
+.panelTitle h2 {
+  font-size: 2.45cqw;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+  margin: 0.5cqw 0 0;
+  max-width: 15cqw;
+}
+.panelTitle svg {
+  width: 32%;
+  flex: none;
+  animation: float 5s ease-in-out infinite alternate;
+}
+.indexPanel a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.15cqw 0;
+  border-top: 1px solid #948c9e;
+  font-size: 1.45cqw;
+  font-weight: 650;
+}
+.indexPanel a:hover {
+  color: #993565;
+}
+.explorer {
+  height: 74%;
+  bottom: 3%;
+  left: 56%;
+  width: auto;
+  transform: translateX(-50%);
+  pointer-events: none;
+  filter: drop-shadow(2px 8px 8px #21133129);
+}
+.featureLink {
+  bottom: 4%;
+  left: 3.6%;
+  display: flex;
+  align-items: center;
+  gap: 1.3cqw;
+  font-size: 1.2cqw;
+  font-weight: 500;
+}
+.featureLink .lessonArt {
+  width: 9cqw;
+  height: 7.7cqw;
+  margin: 0;
+  background: #1e8ace;
+  object-fit: cover;
+}
+.featureLink span {
+  color: #e2d6e9;
+  font-size: 1.05cqw;
+}
+.featureLink strong {
+  display: block;
+  font-size: 1.65cqw;
+  margin: 0.15cqw 0;
+}
+.featureLink div svg,
+.downlink svg {
+  vertical-align: middle;
+}
+.downlink {
+  bottom: 6%;
+  right: 3.6%;
+  font-size: clamp(13px, 1.15cqw, 17px);
+  font-weight: 500;
+}
+.landing > section,
+.landing > footer {
+  margin-inline: 4%;
+}
+.landing > section {
+  scroll-margin: 25px;
+}
+main > header button:last-child:not(.brand),
+.panel > button:not(.soft),
+form > button:not(.soft) {
+  background-color: #49335e;
+}
+.soft,
+.tray {
+  color: #4b315c;
+  background: #efe6f1;
+}
+button.card:not(.brand, .soft, .begin) {
+  background: white;
+}
+.credit,
+.loginArt {
+  background:
+    radial-gradient(ellipse at 20% 110%, #b96396, transparent 62%), #443359;
+}
+@media (max-width: 1000px) {
+  .cover {
+    aspect-ratio: 1.34;
+  }
+  .landing header .brand {
+    font-size: 19px;
+  }
+  .intro p {
+    margin-top: 3cqw;
+  }
+  .explorer {
+    height: 69%;
+  }
+  .featureLink,
+  .featureLink span {
+    font-size: 13px;
+  }
+  .featureLink strong {
+    font-size: 17px;
+  }
+  .indexPanel {
+    top: 18%;
+  }
+  .indexPanel a {
+    font-size: 16px;
+  }
+}
+@media (max-width: 800px) {
+  .landing header .brand {
+    margin-right: auto;
+  }
+  .landing header > .soft,
+  .landing header > button:last-child {
+    color: white;
+  }
+  .cover {
+    aspect-ratio: auto;
+    padding: 90px 5% 0;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(ellipse at 0% 10%, #715e81, transparent 48%), #443359;
+  }
+  .intro {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: 100%;
+    min-height: 76cqw;
+    padding: 4cqw 0 8cqw;
+  }
+  .intro h1 {
+    font-size: 11.6cqw;
+    line-height: 0.98;
+  }
+  :lang(bn) .intro h1 {
+    font-size: 9cqw;
+  }
+  .intro p {
+    width: 53%;
+    font-size: clamp(13px, 2.6cqw, 17px);
+    margin: 5cqw 0 4cqw;
+  }
+  .intro .begin {
+    gap: 9px;
+    font-size: 14px;
+  }
+  .begin svg {
+    width: 19px;
+    height: 19px;
+    padding: 12px;
+  }
+  .explorer {
+    top: calc(90px + 12cqw);
+    bottom: auto;
+    left: 79%;
+    height: 60cqw;
+  }
+  .ribbon {
+    top: calc(90px + 43cqw);
+    bottom: auto;
+    left: 56%;
+    height: 22cqw;
+    right: -4%;
+  }
+  .featureLink,
+  .downlink,
+  .sheet {
+    display: none;
+  }
+  .indexPanel {
+    position: relative;
+    inset: auto;
+    width: auto;
+    margin: 0 -5.56%;
+    padding: 5%;
+    background:
+      linear-gradient(#53426414 1px, transparent 1px),
+      linear-gradient(90deg, #53426414 1px, transparent 1px), white;
+    background-size: 44px 44px;
+  }
+  .panelTitle svg {
+    width: 65px;
+  }
+  .panelTitle h2 {
+    max-width: none;
+    font-size: 25px;
+  }
+  .indexPanel a {
+    padding: 12px 0;
+  }
+}
+@media (max-width: 500px) {
+  .landing > header {
+    padding: 15px 4%;
+  }
+  .landing header .brand {
+    font-size: 17px;
+    gap: 4px;
+  }
+  .landing header > .soft,
+  .landing header > button:last-child {
+    padding: 6px;
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .cover {
+    padding-top: 65px;
+  }
+  .explorer {
+    height: 77cqw;
+    top: calc(65px + 18cqw);
+    left: 79%;
+  }
+  .ribbon {
+    top: calc(65px + 51cqw);
+    height: 30cqw;
+  }
+  .intro {
+    min-height: 103cqw;
+  }
+  .intro p {
+    width: 54%;
+  }
+  .intro .begin {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .begin svg {
+    padding: 9px;
+  }
+}

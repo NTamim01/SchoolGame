@@ -62,7 +62,8 @@ test("student journey", async ({ page }) => {
   await page.getByText("Next question", { exact: false }).click();
   await expect(page.locator(".questionInfo strong")).toHaveText("English");
   await page.reload();
-  await page.getByText("Global games", { exact: false }).click();
+  await page.getByText("My adventure").waitFor();
+  await page.getByRole("button", { name: /Global games/ }).click();
   await page.getByText("Math Kingdom").click();
   await page.locator(".entry input").fill("18");
   await page.getByText("Check", { exact: true }).click();

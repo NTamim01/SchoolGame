@@ -175,7 +175,7 @@ export function LoginArt() {
 }
 export function Credit({ bn }: { bn: boolean }) {
   return (
-    <footer>
+    <footer id="contact">
       <div className="credit">
         <svg viewBox="0 0 360 185" aria-hidden="true">
           <Sky />
